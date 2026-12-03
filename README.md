@@ -4,7 +4,7 @@
 
 A native Android podcast app with a Liquid Glass (iOS 26 style) interface, smart auto-download and
 auto-delete, and an offline episode archive you can search. It is built for personal use and
-sideloaded onto a Galaxy S25 Ultra and S23+. The feature set takes cues from Pocket Casts and
+installed on a Galaxy S25 Ultra and S23+, but anyone can [install it](#install). The feature set takes cues from Pocket Casts and
 Player.fm.
 
 <p>
@@ -23,8 +23,8 @@ Player.fm.
 - **Discover**: searches Podcast Index and iTunes together, with Listen Notes as a fallback. Also
   trending and categories, add-by-URL (including password-protected feeds) and OPML import/export.
 - **Latest**: new episodes from all your subscriptions, with All / Unplayed / Downloaded filters.
-- **Tabs**: Latest · Library · Playlists · Up Next · Search. Settings is a glass button at the top
-  right of every tab.
+- **Tabs**: Latest · Library · Playlists · Up Next · Discover. Settings is a glass button at the top
+  right of every tab, and Latest and Library have a search button for your own podcasts.
 - **Library**: subscriptions in a grid or list.
 - **Episode rows**: compact, with the podcast's artwork in mixed lists and the play button under it.
 - **Playback** through Media3: works from the lock screen, notification, Bluetooth and Galaxy Buds.
@@ -61,6 +61,8 @@ Player.fm.
   Podcast Index), within a daily API budget.
 - **Backup and restore** to move between phones: one zip with subscriptions, progress, queue,
   playlists, history, settings and (optionally) the episode archive. Feed passwords are left out. Merge or replace on import.
+- **Up-Next Behaviour**: a playlist can play through in order, and a podcast's page can play
+  through its feed, before falling back to Up Next. Each is a switch in Settings.
 - **Settings**, grouped into sections: theme (light / dark / system / pure black), glass style,
   accent colour, a reduce-effects mode for slower phones, downloads, playback, notifications and
   backup. Listening stats and History live here too.
@@ -83,6 +85,18 @@ Kotlin · Jetpack Compose + Material 3 · Hilt · Room with FTS4 · DataStore ·
 MediaLibraryService) · WorkManager · Retrofit / OkHttp · Coil 3 · Kyant backdrop + shapes.
 
 minSdk 33, target/compile SDK 37. One Gradle module. AGP 9 with built-in Kotlin.
+
+## Install
+
+McPodface isn't on the Play Store. Signed APKs are published on the
+[Releases page](https://github.com/stevesutt89-web/mcpodface/releases).
+
+- **With [Obtainium](https://github.com/ImranR98/Obtainium)** (recommended: it keeps the app
+  updated): Add app → `https://github.com/stevesutt89-web/mcpodface` → Add.
+- **By hand:** download `McPodface-<version>.apk` from the latest release on your phone and open it.
+  Android will ask you to allow installs from your browser or file manager.
+
+Needs Android 13 or later.
 
 ## Building
 

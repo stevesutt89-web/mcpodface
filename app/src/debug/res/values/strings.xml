@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dev builds (com.steve.mcpodface.debug) install alongside the release app; this tells them apart. -->
+    <string name="app_name">McPodface Dev</string>
+</resources>

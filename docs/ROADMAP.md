@@ -22,36 +22,54 @@ Task IDs match the phases in [`PLAN.md` §14](../PLAN.md#14-phased-delivery).
 | Fixes after phone testing | Smooth (blurred) artwork background instead of pixelated; Android Auto skip buttons as custom session commands; row state icons right-aligned; episode titles always two lines |
 | Chromecast | `media3-cast`: Media3 `CastPlayer` over the ExoPlayer, cast button in the full player, downloaded episodes cast from their web URL |
 | Podcast links | `podcast://`, `pcast://`, `feed:`, `itpc://`, Apple Podcasts and subscribeonandroid.com links, and links shared to the app, open the podcast's page |
+| UI updates (2026-10-27) | Played rows greyed out; hollow accent ring on the play button that wipes like a clock as you listen; soft text shadow on glass; Latest tab icon is an inbox; Library covers cached in memory; adding to Up Next puts the episode at the top; the Search tab is now **Discover** (new podcasts only), and a search button on Latest and Library searches your subscribed podcasts |
 | Release docs | [BUILDING.md §6](BUILDING.md#6-release-a-signed-apk-to-install-like-a-normal-app): keystore, version, signed APK, moving data from the debug app |
 
 ## Next
+
+### Start here (state on 2026-10-28)
+
+- `main` (commit `5c7cdca`) has everything, including the Android Auto work (waves 0 to 3 and A12)
+  and the UI updates above. There are no other branches with unmerged work.
+- 1086 unit tests pass; `lintDebug` reports 21 issues, the same as before the Android Auto work.
+- The S25 Ultra has this build installed (`:app:installFast`, package `com.steve.mcpodface.debug`),
+  over wireless debugging (`adb pair`, then `adb connect` to the phone's `_adb-tls-connect` port).
+- **Not yet checked on the phone or in the car:** an episode playing to the end and the next Up Next
+  episode starting by itself, Chromecast with Up Next, and everything in the "Android Auto" checklist
+  in [TESTING.md](../TESTING.md) (including the A12 section).
+- **Next options:** that car test; A13, a "downloaded episodes only in the car" setting
+  ([ANDROID-AUTO.md](ANDROID-AUTO.md)); publishing release 1.0 (below); or a feature idea (below).
+- Known flaky tests: `UpNextViewModelTest` and `EpisodeSearchViewModelTest` sometimes fail with
+  "Dispatchers.Main is used concurrently" when the whole suite runs. They pass on a re-run.
+
+### Earlier notes
 
 State on 2026-10-22: everything above is merged into `main` (PR #1). It compiles, and the unit tests
 and `lintDebug` pass. The phone checks (swipe, artwork background, Android Auto, casting, podcast
 links) went well, and `versionName` is `1.0.0` (`versionCode` stays 1).
 
-**To finish release 1.0 (not done yet):**
+**Release 1.0 (2026-12-03): committed on `main`, not yet published.** Up-Next Behaviour (playlists
+and podcast feeds can play through before Up Next) went in first. Releases are built and signed on
+this PC with `scripts/release.sh`; `main` is released code and `develop` is ongoing work
+([BUILDING.md](BUILDING.md#branches-main-is-released-develop-is-in-progress)). To finish:
 
-1. Add the signing secrets under the repo's Settings -> Secrets and variables -> Actions
-   (see [BUILDING.md, Releases on GitHub](BUILDING.md#releases-on-github-automatic)).
-2. Tag it: `git tag v1.0.0 && git push origin v1.0.0`. That runs `.github/workflows/release.yml`,
-   which tests, builds the signed APK and publishes it as a GitHub Release. If the run fails
-   (for example a missing secret), fix it and re-run from the Actions tab; re-run manually only
-   builds an artifact, so delete and re-push the tag to publish the Release.
-3. Install the Release APK (`com.steve.mcpodface`) on both phones, then move data over from the
-   debug app with Settings -> Backup and transfer (BUILDING.md §6, step 6).
+1. Install the release APK on the phone (`./gradlew :app:installRelease`) and try it, including
+   Settings -> Up-Next Behaviour.
+2. `git checkout main && scripts/release.sh --publish`: tags `v1.0.0`, pushes, and creates the
+   GitHub Release that Obtainium installs from. Then `git push origin develop`.
+3. On each phone, add `https://github.com/stevesutt89-web/mcpodface` in Obtainium, then move data
+   over from the debug app with Settings -> Backup and transfer (BUILDING.md §6, step 6).
 
 Import OPML and the backup pickers now show a message instead of crashing when the phone has no file picker app.
 
-**Android Auto, full car experience:** merged into `main` (2026-10-27). Built:
+**Android Auto, full car experience:** merged into `main` (2026-10-28). Built:
 - car play/pause fixed;
 - four tabs and row badges;
 - row actions and the buttons on the playing screen;
 - voice requests;
-- the car's resume card, list refresh and artwork.
-
+- the car's resume card, list refresh and artwork;
 - Up Next as the player's queue, so the car's queue button lists it and can jump to any episode
-  (A12, branch `up-next-timeline`).
+  (A12).
 
 Next: the car test in TESTING.md. See [ANDROID-AUTO.md](ANDROID-AUTO.md).
 

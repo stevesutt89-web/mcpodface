@@ -156,25 +156,33 @@ Store. Install on both phones from the same APK.
 
 **6. Move your data over.** The release app (`com.steve.mcpodface`) is separate from the debug app
 (`com.steve.mcpodface.debug`) and starts empty. In the debug app use Settings → Backup and
-transfer → Export all data, then Import all data in the release app. After that the debug app
-can be uninstalled.
+transfer → Export all data, then Import all data in the release app. The two apps keep separate
+data from then on, so you can keep testing the debug app ("McPodface Dev") next to the release one.
 
-**7. Tag the release** so you can find the code later:
-
-```sh
-git tag v1.0.0 && git push origin v1.0.0
-```
+**7. Publish it:** `scripts/release.sh --publish` tags it and puts the APK on GitHub Releases (see
+below).
 
 For the next release: bump `versionCode` and `versionName`, then repeat steps 4, 5 and 7.
 Updates install over the existing app and keep its data.
 
-## Releases on GitHub (automatic)
+## Releases on GitHub
 
-Pushing a tag like `v1.0.0` runs `.github/workflows/release.yml`: it runs the unit tests, builds the
-signed APK and publishes it as a GitHub Release anyone can download. Running the workflow by hand
-(Actions tab) builds the APK as a downloadable artifact without publishing.
+Releases are built and signed **on this PC**, so the keystore never goes to GitHub:
 
-One-time setup, under the repo's Settings -> Secrets and variables -> Actions:
+```sh
+scripts/release.sh            # unit tests, signed APK, signature check; nothing is published
+scripts/release.sh --publish  # then: tag vX.Y.Z, push main + tag, create the GitHub Release with the APK
+```
+
+`--publish` must run on `main` with everything committed, and refuses a version that is already
+tagged. It needs `gh` signed in (`gh auth status`). The APK is `McPodface-<versionName>.apk`, which
+is what Obtainium downloads.
+
+### Moving to CI later (optional)
+
+`.github/workflows/release.yml` can build and publish instead. It runs only by hand for now; to use
+it, add these repo secrets (Settings -> Secrets and variables -> Actions) and restore its tag
+trigger:
 
 | Secret | Value |
 |---|---|
@@ -183,6 +191,43 @@ One-time setup, under the repo's Settings -> Secrets and variables -> Actions:
 | `PODCASTINDEX_KEY`, `PODCASTINDEX_SECRET`, `LISTENNOTES_KEY` | optional: search keys, as in `local.properties` |
 
 Bump `versionCode` and `versionName` before tagging; the APK is named from `versionName`.
+
+## Branches: `main` is released, `develop` is in progress
+
+| Branch | What it holds | On the phone |
+|---|---|---|
+| `main` | Released code only. Every release is a `vX.Y.Z` tag on `main`. | **McPodface** (`com.steve.mcpodface`), installed and updated through Obtainium |
+| `develop` | Day-to-day work | **McPodface Dev** (`com.steve.mcpodface.debug`), from `installDebug` / `installFast` |
+
+The two apps have different package names, labels and data, so both stay installed.
+
+Day to day: work on `develop` (or a feature branch off it) and install with
+`./gradlew :app:installDebug`.
+
+To ship a release:
+
+```sh
+git checkout develop
+# bump versionCode (+1) and versionName in app/build.gradle.kts, commit
+scripts/release.sh                                      # test, build, check the signature
+git checkout main && git merge --ff-only develop
+scripts/release.sh --publish                            # tags, pushes, publishes the APK
+git checkout develop && git merge --ff-only main
+```
+
+A fix that has to go out before `develop` is ready: branch from the tag (`git checkout -b
+hotfix v1.0.0`), fix, bump the patch version, merge into `main`, tag, then merge `main` back into
+`develop`.
+
+## Installing with Obtainium
+
+[Obtainium](https://github.com/ImranR98/Obtainium) installs and updates apps straight from GitHub
+Releases. In Obtainium: **Add app** → paste `https://github.com/stevesutt89-web/mcpodface` → **Add**.
+It installs the APK from the latest release and offers each new `vX.Y.Z` release as an update.
+Releases marked "pre-release" are skipped unless you turn on "Include prereleases".
+
+An update only installs over the existing app if it is signed with the same key and has a higher
+`versionCode`, so never lose the keystore and always bump `versionCode`.
 
 ## Cloud sessions (Claude Code on the web)
 

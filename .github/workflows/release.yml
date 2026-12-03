@@ -1,10 +1,9 @@
 name: Release APK
 
-# Push a tag like v1.0.0 to build a signed APK and publish it as a GitHub Release.
-# Run manually (Actions tab -> Run workflow) to just get the APK as a build artifact.
+# Releases are built and signed locally (scripts/release.sh --publish), so the keystore stays off
+# GitHub. This workflow is kept for moving to CI later: it needs the RELEASE_* secrets
+# (docs/BUILDING.md), and then the tag trigger can come back:  push: { tags: ['v*'] }
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:
