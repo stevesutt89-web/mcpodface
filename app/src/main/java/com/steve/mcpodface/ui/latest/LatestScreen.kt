@@ -80,6 +80,10 @@ import com.steve.mcpodface.ui.playlist.AddToPlaylistSheet
 import com.steve.mcpodface.ui.theme.AppTheme
 import com.steve.mcpodface.ui.theme.Spacing
 import com.steve.mcpodface.ui.theme.ThemePreviews
+import com.steve.mcpodface.ui.update.UpdateCard
+import com.steve.mcpodface.ui.update.UpdateNoticeViewModel
+import com.steve.mcpodface.ui.update.openUpdateDownload
+import com.steve.mcpodface.data.update.AppRelease
 import kotlinx.coroutines.launch
 
 private const val PREVIEW_NOW = 1_792_411_200_000L // 2026-10-19T12:00Z
@@ -94,6 +98,8 @@ fun LatestScreen(
 ) {
     val viewModel: LatestViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val updateViewModel: UpdateNoticeViewModel = hiltViewModel()
+    val update by updateViewModel.update.collectAsStateWithLifecycle()
     val snackbarHostState = LocalAppSnackbarHostState.current
     val context = LocalContext.current
 
@@ -133,6 +139,9 @@ fun LatestScreen(
         onToggleStar = viewModel::toggleStar,
         onShare = viewModel::share,
         onDownloadAction = viewModel::onDownloadMenuAction,
+        update = update,
+        onDownloadUpdate = { release -> context.openUpdateDownload(release) },
+        onDismissUpdate = { release -> updateViewModel.dismiss(release.versionCode) },
     )
     if (state.cellularPromptEpisodeId != null) {
         CellularPromptDialog(
@@ -159,6 +168,9 @@ private fun LatestContent(
     onToggleStar: (EpisodeListItem) -> Unit,
     onShare: (EpisodeListItem) -> Unit,
     onDownloadAction: (EpisodeListItem) -> Unit = {},
+    update: AppRelease? = null,
+    onDownloadUpdate: (AppRelease) -> Unit = {},
+    onDismissUpdate: (AppRelease) -> Unit = {},
 ) {
     var menuEpisodeId by rememberSaveable { mutableStateOf<Long?>(null) }
     var playlistEpisodeId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -196,6 +208,16 @@ private fun LatestContent(
                             bottom = padding.calculateBottomPadding() + Spacing.s,
                         ),
                     ) {
+                        if (update != null) {
+                            item(key = "update") {
+                                UpdateCard(
+                                    release = update,
+                                    onDownload = { onDownloadUpdate(update) },
+                                    onDismiss = { onDismissUpdate(update) },
+                                    modifier = Modifier.padding(horizontal = Spacing.m, vertical = Spacing.xs),
+                                )
+                            }
+                        }
                         item(key = "filters") {
                             FilterChipRow(selected = state.filter, onSelect = onFilterSelected)
                         }

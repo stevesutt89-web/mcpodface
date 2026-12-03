@@ -1,6 +1,6 @@
 name: Release APK
 
-# Releases are built and signed locally (scripts/release.sh --publish), so the keystore stays off
+# Releases are built and signed locally (scripts/release.sh), so the keystore stays off
 # GitHub. This workflow is kept for moving to CI later: it needs the RELEASE_* secrets
 # (docs/BUILDING.md), and then the tag trigger can come back:  push: { tags: ['v*'] }
 on:
@@ -62,8 +62,8 @@ jobs:
       - name: Name the APK
         run: |
           VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
-          cp app/build/outputs/apk/release/app-release.apk "McPodface-$VERSION.apk"
-          echo "APK_NAME=McPodface-$VERSION.apk" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/release/app-release.apk McPodface.apk
+          echo "APK_NAME=McPodface.apk" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@v4
         with:

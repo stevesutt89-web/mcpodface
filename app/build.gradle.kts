@@ -23,12 +23,15 @@ android {
         applicationId = "com.steve.mcpodface"
         minSdk = 33
         targetSdk = 37
-        versionCode = 1
+        // versionCode = major*10000 + minor*100 + patch (1.0.1 -> 10001). It must rise every release.
+        versionCode = 10000
         versionName = "1.0.0"
 
         buildConfigField("String", "PODCASTINDEX_KEY", "\"${localProp("PODCASTINDEX_KEY")}\"")
         buildConfigField("String", "PODCASTINDEX_SECRET", "\"${localProp("PODCASTINDEX_SECRET")}\"")
         buildConfigField("String", "LISTENNOTES_KEY", "\"${localProp("LISTENNOTES_KEY")}\"")
+        // Only the release app checks GitHub for a newer version (data/update/UpdateChecker).
+        buildConfigField("boolean", "UPDATE_CHECK", "false")
     }
 
     signingConfigs {
@@ -54,6 +57,7 @@ android {
             initWith(getByName("release"))
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-fast"
+            buildConfigField("boolean", "UPDATE_CHECK", "false")
             isDebuggable = false
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
@@ -61,6 +65,7 @@ android {
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("release")
+            buildConfigField("boolean", "UPDATE_CHECK", "true")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

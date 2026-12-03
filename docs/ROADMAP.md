@@ -46,19 +46,21 @@ Task IDs match the phases in [`PLAN.md` §14](../PLAN.md#14-phased-delivery).
 
 State on 2026-10-22: everything above is merged into `main` (PR #1). It compiles, and the unit tests
 and `lintDebug` pass. The phone checks (swipe, artwork background, Android Auto, casting, podcast
-links) went well, and `versionName` is `1.0.0` (`versionCode` stays 1).
+links) went well, and `versionName` is `1.0.0` (`versionCode` 10000: major*10000 + minor*100 + patch).
 
 **Release 1.0 (2026-12-03): committed on `main`, not yet published.** Up-Next Behaviour (playlists
 and podcast feeds can play through before Up Next) went in first. Releases are built and signed on
-this PC with `scripts/release.sh`; `main` is released code and `develop` is ongoing work
+this PC with `scripts/release.sh` and shared as one permanent APK link; installed copies see an
+update card on Latest. `main` is released code and `develop` is ongoing work
 ([BUILDING.md](BUILDING.md#branches-main-is-released-develop-is-in-progress)). To finish:
 
 1. Install the release APK on the phone (`./gradlew :app:installRelease`) and try it, including
    Settings -> Up-Next Behaviour.
-2. `git checkout main && scripts/release.sh --publish`: tags `v1.0.0`, pushes, and creates the
-   GitHub Release that Obtainium installs from. Then `git push origin develop`.
-3. On each phone, add `https://github.com/stevesutt89-web/mcpodface` in Obtainium, then move data
-   over from the debug app with Settings -> Backup and transfer (BUILDING.md §6, step 6).
+2. `git checkout main && scripts/release.sh release-notes/1.0.0.md`: tags `v1.0.0`, pushes, and
+   creates the GitHub Release with `McPodface.apk` and `version.json`. Then `git push origin develop`.
+3. Install from https://github.com/stevesutt89-web/mcpodface/releases/latest/download/McPodface.apk
+   (or keep the `installRelease` copy), then move data over from the debug app with Settings ->
+   Backup and transfer (BUILDING.md §6, step 6).
 
 Import OPML and the backup pickers now show a message instead of crashing when the phone has no file picker app.
 

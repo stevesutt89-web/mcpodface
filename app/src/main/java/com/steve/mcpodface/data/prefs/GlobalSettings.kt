@@ -83,4 +83,6 @@ data class GlobalSettings(
     val apiPausedUntil: Long = 0,
     // First run (PLAN.md §12). Set once the POST_NOTIFICATIONS prompt has been shown.
     val notificationPermissionAsked: Boolean = false,
+    /** The release whose "new version" card was dismissed on Latest; a later release shows again. */
+    val dismissedUpdateVersionCode: Int = 0,
 )

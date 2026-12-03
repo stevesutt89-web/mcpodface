@@ -88,15 +88,23 @@ minSdk 33, target/compile SDK 37. One Gradle module. AGP 9 with built-in Kotlin.
 
 ## Install
 
-McPodface isn't on the Play Store. Signed APKs are published on the
+McPodface isn't on the Play Store. On your Android phone, tap this link:
+
+### **[Download McPodface](https://github.com/stevesutt89-web/mcpodface/releases/latest/download/McPodface.apk)**
+
+1. Your phone downloads `McPodface.apk`. If it warns that the file might be harmful, tap **Download anyway**.
+2. Open the downloaded file (tap the notification, or find it in **My Files → Downloads**).
+3. The first time, Android says your browser isn't allowed to install apps. Tap **Settings**, turn on
+   **Allow from this source**, then go back.
+4. Tap **Install**. If Play Protect asks about an unknown app, tap **More details → Install anyway**.
+
+The link always gets the newest version. Past versions and their notes are on the
 [Releases page](https://github.com/stevesutt89-web/mcpodface/releases).
 
-- **With [Obtainium](https://github.com/ImranR98/Obtainium)** (recommended: it keeps the app
-  updated): Add app → `https://github.com/stevesutt89-web/mcpodface` → Add.
-- **By hand:** download `McPodface-<version>.apk` from the latest release on your phone and open it.
-  Android will ask you to allow installs from your browser or file manager.
+**Updates:** when a new version is out, McPodface shows a card at the top of **Latest**. Tap
+**Download** and install it the same way. Your podcasts, progress and settings are kept.
 
-Needs Android 13 or later.
+Needs Android 13 or newer.
 
 ## Building
 

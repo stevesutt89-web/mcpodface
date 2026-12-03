@@ -322,7 +322,7 @@ class BackupExporterTest {
             "defaultSpeed", "autoplayNext", "playlistsPlayThrough", "feedsPlayThrough", "resumeRewind", "resumeRewindSec",
             "longPauseMinutes", "trimSilence", "voiceBoost", "refreshIntervalHours",
             "notifyNewEpisodes", "backfillEnabled", "backfillWifiOnly", "backfillChargingOnly",
-            "apiDailyBudget", "notificationPermissionAsked",
+            "apiDailyBudget", "notificationPermissionAsked", "dismissedUpdateVersionCode",
         )
     }
 }

@@ -130,8 +130,8 @@ RELEASE_KEY_PASSWORD=...
 **3. Set the version** in `app/build.gradle.kts` (`defaultConfig`), and commit it:
 
 ```kotlin
-versionCode = 1          // a whole number; add 1 for every release after this
-versionName = "1.0.0"    // what Settings → About shows
+versionCode = 10000      // major*10000 + minor*100 + patch: 1.0.1 -> 10001, 1.1.0 -> 10100
+versionName = "1.0.0"    // what Settings → About and the update card show
 ```
 
 Android only installs an update over an existing install if its `versionCode` is higher.
@@ -159,24 +159,43 @@ Store. Install on both phones from the same APK.
 transfer → Export all data, then Import all data in the release app. The two apps keep separate
 data from then on, so you can keep testing the debug app ("McPodface Dev") next to the release one.
 
-**7. Publish it:** `scripts/release.sh --publish` tags it and puts the APK on GitHub Releases (see
-below).
+**7. Publish it:** write `release-notes/<version>.md`, commit, then
+`scripts/release.sh release-notes/<version>.md` (see below).
 
 For the next release: bump `versionCode` and `versionName`, then repeat steps 4, 5 and 7.
 Updates install over the existing app and keep its data.
 
 ## Releases on GitHub
 
+There is no app store and no Obtainium. People install from one permanent link that always gets
+the newest version:
+
+    https://github.com/stevesutt89-web/mcpodface/releases/latest/download/McPodface.apk
+
 Releases are built and signed **on this PC**, so the keystore never goes to GitHub:
 
 ```sh
-scripts/release.sh            # unit tests, signed APK, signature check; nothing is published
-scripts/release.sh --publish  # then: tag vX.Y.Z, push main + tag, create the GitHub Release with the APK
+scripts/release.sh release-notes/1.0.0.md
 ```
 
-`--publish` must run on `main` with everything committed, and refuses a version that is already
-tagged. It needs `gh` signed in (`gh auth status`). The APK is `McPodface-<versionName>.apk`, which
-is what Obtainium downloads.
+It must run on `main` with everything committed, and needs `gh` signed in (`gh auth status`). It
+runs the unit tests, builds the signed APK, refuses it unless it's signed with the release key
+(the certificate's SHA-256 is pinned in the script), tags `v<versionName>`, pushes `main` and the
+tag, and creates the GitHub Release with two files:
+
+- `McPodface.apk`: always this name, which is what keeps the link above permanent.
+- `version.json`: `versionCode`, `versionName`, the APK link and the first line of the notes.
+
+**Self-update:** release builds (`BuildConfig.UPDATE_CHECK`; not the Dev app) fetch
+`releases/latest/download/version.json` at most once a day (`data/update/UpdateChecker`). When its
+`versionCode` is higher than the installed one, Latest shows a card: **Download** opens the APK
+link in the browser and Android installs it over the app, keeping its data; **Dismiss** hides that
+version's card (`dismissedUpdateVersionCode`). So publishing the release is all it takes for
+existing installs to hear about it.
+
+An update only installs over the existing app if it is signed with the same key and has a higher
+`versionCode`, so never lose the keystore, always bump `versionCode`, and never change the
+`applicationId`.
 
 ### Moving to CI later (optional)
 
@@ -190,13 +209,14 @@ trigger:
 | `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` | the same values as in `local.properties` |
 | `PODCASTINDEX_KEY`, `PODCASTINDEX_SECRET`, `LISTENNOTES_KEY` | optional: search keys, as in `local.properties` |
 
-Bump `versionCode` and `versionName` before tagging; the APK is named from `versionName`.
+Bump `versionCode` and `versionName` before tagging. The workflow doesn't write `version.json`
+yet; add that before switching to it.
 
 ## Branches: `main` is released, `develop` is in progress
 
 | Branch | What it holds | On the phone |
 |---|---|---|
-| `main` | Released code only. Every release is a `vX.Y.Z` tag on `main`. | **McPodface** (`com.steve.mcpodface`), installed and updated through Obtainium |
+| `main` | Released code only. Every release is a `vX.Y.Z` tag on `main`. | **McPodface** (`com.steve.mcpodface`), installed from the download link, updated from the card on Latest |
 | `develop` | Day-to-day work | **McPodface Dev** (`com.steve.mcpodface.debug`), from `installDebug` / `installFast` |
 
 The two apps have different package names, labels and data, so both stay installed.
@@ -208,26 +228,16 @@ To ship a release:
 
 ```sh
 git checkout develop
-# bump versionCode (+1) and versionName in app/build.gradle.kts, commit
-scripts/release.sh                                      # test, build, check the signature
+# bump versionCode and versionName in app/build.gradle.kts, write release-notes/<version>.md, commit
+./gradlew :app:installRelease                           # try the release build on the phone
 git checkout main && git merge --ff-only develop
-scripts/release.sh --publish                            # tags, pushes, publishes the APK
-git checkout develop && git merge --ff-only main
+scripts/release.sh release-notes/<version>.md           # tests, builds, tags, pushes, publishes
+git checkout develop && git merge --ff-only main && git push origin develop
 ```
 
 A fix that has to go out before `develop` is ready: branch from the tag (`git checkout -b
 hotfix v1.0.0`), fix, bump the patch version, merge into `main`, tag, then merge `main` back into
 `develop`.
-
-## Installing with Obtainium
-
-[Obtainium](https://github.com/ImranR98/Obtainium) installs and updates apps straight from GitHub
-Releases. In Obtainium: **Add app** → paste `https://github.com/stevesutt89-web/mcpodface` → **Add**.
-It installs the APK from the latest release and offers each new `vX.Y.Z` release as an update.
-Releases marked "pre-release" are skipped unless you turn on "Include prereleases".
-
-An update only installs over the existing app if it is signed with the same key and has a higher
-`versionCode`, so never lose the keystore and always bump `versionCode`.
 
 ## Cloud sessions (Claude Code on the web)
 
