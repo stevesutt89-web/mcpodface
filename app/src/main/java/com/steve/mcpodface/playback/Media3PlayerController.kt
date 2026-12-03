@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.os.Bundle
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -53,11 +54,18 @@ class Media3PlayerController @Inject constructor(
         launchMain { runCatching { controller() } }
     }
 
-    override fun play(episodeId: Long, startPositionMs: Long?) {
+    override fun play(episodeId: Long, startPositionMs: Long?) = play(episodeId, startPositionMs, PlayContext.UpNext)
+
+    private fun play(episodeId: Long, startPositionMs: Long?, from: PlayContext) {
         launchMain {
             if (!canPlay(episodeId)) return@launchMain
             val c = controller()
-            val item = MediaItem.Builder().setMediaId(episodeId.toString()).build()
+            // The context rides in the request extras; LibraryCallback.onSetMediaItems hands it to the engine.
+            val extras = Bundle().apply { from.encode()?.let { putString(PlayContext.KEY, it) } }
+            val item = MediaItem.Builder()
+                .setMediaId(episodeId.toString())
+                .setRequestMetadata(MediaItem.RequestMetadata.Builder().setExtras(extras).build())
+                .build()
             // Without a position the service picks the saved one (PlaybackService.onSetMediaItems).
             if (startPositionMs != null) c.setMediaItem(item, startPositionMs) else c.setMediaItem(item)
             c.prepare()
@@ -65,18 +73,27 @@ class Media3PlayerController @Inject constructor(
         }
     }
 
-    override fun togglePlayPause(episodeId: Long) {
+    override fun togglePlayPause(episodeId: Long) = togglePlayPause(episodeId, PlayContext.UpNext)
+
+    override fun togglePlayPause(episodeId: Long, from: PlayContext) {
         launchMain {
             val c = controller()
             if (c.currentMediaItem?.episodeId() == episodeId) {
                 if (c.isPlaying) c.pause() else c.play()
             } else {
-                play(episodeId)
+                play(episodeId, null, from)
             }
         }
     }
 
     override fun pause() = launchMain { controller?.pause() }
+
+    override fun stop() = launchMain {
+        val c = controller ?: return@launchMain
+        // Pausing first lets the service save the position before the episode is unloaded.
+        c.pause()
+        c.clearMediaItems()
+    }
 
     override fun seekTo(positionMs: Long) = launchMain { controller().seekTo(positionMs) }
 

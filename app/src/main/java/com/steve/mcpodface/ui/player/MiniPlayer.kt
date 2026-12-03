@@ -1,6 +1,12 @@
 package com.steve.mcpodface.ui.player
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -9,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,12 +30,20 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -37,6 +52,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.kyant.shapes.Capsule
 import com.kyant.shapes.RoundedRectangle
@@ -48,13 +64,22 @@ import com.steve.mcpodface.ui.components.glass.glass
 import com.steve.mcpodface.ui.components.glass.onGlass
 import com.steve.mcpodface.ui.theme.AppTheme
 import com.steve.mcpodface.ui.theme.ThemePreviews
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** Height of the floating mini player (PLAN.md §8.1). */
-val MINI_PLAYER_HEIGHT = 60.dp
+val MINI_PLAYER_HEIGHT = 52.dp
+
+/** Past this share of its width (or flung) a sideways swipe dismisses the mini player. */
+private const val DISMISS_FRACTION = 0.35f
+private const val DISMISS_VELOCITY = 1_500f // px/s
 
 /**
  * Floating Liquid Glass capsule above the tab bar showing the loaded episode (PLAN.md §8.1, §11).
- * Tapping it opens the full player. Samples [LocalChromeBackdrop] like the tab bar.
+ * Tapping it opens the full player; swiping it sideways stops playback and hides it ([onDismiss]).
+ * Samples [LocalChromeBackdrop] like the tab bar.
  */
 @Composable
 fun MiniPlayer(
@@ -63,9 +88,34 @@ fun MiniPlayer(
     onTogglePlayPause: () -> Unit,
     onSkipForward: () -> Unit,
     modifier: Modifier = Modifier,
+    onDismiss: () -> Unit = {},
 ) {
     val colors = AppTheme.colors
     val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    // Swipe offset, read only in the layout and draw phases so dragging doesn't recompose the row.
+    val swipe = remember { Animatable(0f) }
+    var width by remember { mutableIntStateOf(0) }
+    // A new episode brings the bar back in place.
+    LaunchedEffect(state.episodeId) { swipe.snapTo(0f) }
+    val dismissBy: (Float) -> Unit = { velocity ->
+        scope.launch {
+            val w = width.toFloat()
+            val flung = abs(velocity) > DISMISS_VELOCITY && velocity * swipe.value > 0
+            if (w > 0f && (abs(swipe.value) > w * DISMISS_FRACTION || flung)) {
+                val direction = if (swipe.value != 0f) swipe.value else velocity
+                swipe.animateTo(if (direction > 0) w else -w, tween(160))
+                haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                currentOnDismiss()
+                // Normally the shell hides the bar now; if the player didn't stop, bring it back.
+                delay(1_500)
+                swipe.animateTo(0f, spring(dampingRatio = 0.8f))
+            } else {
+                swipe.animateTo(0f, spring(dampingRatio = 0.75f, stiffness = 500f))
+            }
+        }
+    }
     val progress = if (state.durationMs > 0) {
         (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
     } else {
@@ -79,6 +129,16 @@ fun MiniPlayer(
     Box(
         modifier
             .fillMaxWidth()
+            .onSizeChanged { width = it.width }
+            .offset { IntOffset(swipe.value.roundToInt(), 0) }
+            .graphicsLayer {
+                alpha = if (width > 0) 1f - (abs(swipe.value) / width).coerceIn(0f, 1f) * 0.8f else 1f
+            }
+            .draggable(
+                state = rememberDraggableState { delta -> scope.launch { swipe.snapTo(swipe.value + delta) } },
+                orientation = Orientation.Horizontal,
+                onDragStopped = { velocity -> dismissBy(velocity) },
+            )
             // At least the design height; grows with the text at large font scales.
             .heightIn(min = MINI_PLAYER_HEIGHT)
             .glass(shape, GlassStyle.Regular, backdrop = LocalChromeBackdrop.current, shadow = true)
@@ -90,6 +150,7 @@ fun MiniPlayer(
                 customActions = listOf(
                     CustomAccessibilityAction(playPauseLabel) { onTogglePlayPause(); true },
                     CustomAccessibilityAction(skipLabel) { onSkipForward(); true },
+                    CustomAccessibilityAction("Stop and close player") { currentOnDismiss(); true },
                 )
             },
     ) {
@@ -109,15 +170,15 @@ fun MiniPlayer(
             Artwork(
                 url = state.artworkUrl,
                 contentDescription = null,
-                size = 44.dp,
-                modifier = Modifier.clip(remember { RoundedRectangle(12.dp) }),
+                size = 38.dp,
+                modifier = Modifier.clip(remember { RoundedRectangle(10.dp) }),
             )
             Column(Modifier.weight(1f)) {
                 Text(
                     text = state.title,
                     style = MaterialTheme.typography.titleSmall.onGlass(colors.textPrimary),
                     color = colors.textPrimary,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(

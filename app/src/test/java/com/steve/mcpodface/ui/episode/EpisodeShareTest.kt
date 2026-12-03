@@ -7,6 +7,23 @@ class EpisodeShareTest {
 
     private val link = "https://example.com/a.mp3"
 
+    @Test fun shareLinkUsesTheAppleIdAndTheGuidInBase64() {
+        // The guid part matches a real Podlink episode URL.
+        assertThat(episodeShareLink(1652327390L, "https://example.com/feed.xml", "urn:bbc:podcast:m0031284"))
+            .isEqualTo("https://pod.link/1652327390/episode/dXJuOmJiYzpwb2RjYXN0Om0wMDMxMjg0")
+    }
+
+    @Test fun shareLinkFallsBackToTheFeedUrlWithoutAnAppleId() {
+        assertThat(episodeShareLink(null, "https://example.com/feed.xml", "abc"))
+            .isEqualTo("https://pod.link/aHR0cHM6Ly9leGFtcGxlLmNvbS9mZWVkLnhtbA/episode/YWJj")
+    }
+
+    @Test fun shareLinkIsUrlSafeWithNoPadding() {
+        // Plain base64 of this guid is "fn4/Pg==".
+        assertThat(episodeShareLink(1L, "f", "~~?>"))
+            .isEqualTo("https://pod.link/1/episode/fn4_Pg")
+    }
+
     @Test fun withoutPositionIsTitleDashPodcastThenLink() {
         assertThat(buildEpisodeShareText("Bridges", "Sample Show", link, positionMs = null))
             .isEqualTo("Bridges — Sample Show\nhttps://example.com/a.mp3")

@@ -92,8 +92,10 @@ fun EpisodeScreen(episodeId: Long, onBack: () -> Unit, onOpenPodcast: (Long) -> 
         onTogglePlayed = viewModel::togglePlayed,
         onShare = {
             val episode = state.episode ?: return@EpisodeContent
+            val podcast = state.podcast
+            val link = podcast?.let { episodeShareLink(it.itunesId, it.feedUrl, episode.guid) } ?: episode.enclosureUrl
             context.shareEpisodeText(
-                buildEpisodeShareText(episode.title, state.podcast?.title.orEmpty(), episode.enclosureUrl, positionMs = null),
+                buildEpisodeShareText(episode.title, podcast?.title.orEmpty(), link, positionMs = null),
             )
         },
         onToggleQueue = viewModel::toggleQueue,

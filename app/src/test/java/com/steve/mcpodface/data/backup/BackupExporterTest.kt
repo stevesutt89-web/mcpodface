@@ -319,7 +319,7 @@ class BackupExporterTest {
             "libraryLayout", "latestFilter", "autoDownload", "keepLatestCount", "allowCellularDownload",
             "downloadOnlyWhileCharging", "streamOnCellular", "deletePlayed", "deletePlayedDelayHours",
             "maxAgeDays", "countManualTowardLimit", "markPlayedPercent", "skipBackSec", "skipForwardSec",
-            "defaultSpeed", "autoplayNext", "resumeRewind", "resumeRewindSec",
+            "defaultSpeed", "autoplayNext", "playlistsPlayThrough", "feedsPlayThrough", "resumeRewind", "resumeRewindSec",
             "longPauseMinutes", "trimSilence", "voiceBoost", "refreshIntervalHours",
             "notifyNewEpisodes", "backfillEnabled", "backfillWifiOnly", "backfillChargingOnly",
             "apiDailyBudget", "notificationPermissionAsked",

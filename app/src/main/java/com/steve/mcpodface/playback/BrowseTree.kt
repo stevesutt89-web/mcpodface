@@ -19,7 +19,7 @@ import javax.inject.Inject
 
 /**
  * The Android Auto (and other media browser) tree (docs/ANDROID-AUTO.md, task A2). Root has four tabs:
- * Up Next, Latest, Podcasts (a grid of subscriptions, each with its episodes) and Library
+ * Latest (the one the car opens on), Up Next, Podcasts (a grid of subscriptions, each with its episodes) and Library
  * (Downloads, In progress, Starred, Playlists → each playlist, History). Rows are built by BrowseItems.
  * Episode items carry only the episode id as mediaId; PlaybackService resolves the stream or file
  * when one is played.
@@ -33,9 +33,10 @@ class BrowseTree @Inject constructor(
     suspend fun children(parentId: String): List<MediaItem> {
         val now = clock.now()
         return when (parentId) {
+            // The car opens on the first tab.
             ROOT -> listOf(
-                BrowseItems.folder(UP_NEXT, "Up Next"),
                 BrowseItems.folder(LATEST, "Latest"),
+                BrowseItems.folder(UP_NEXT, "Up Next"),
                 BrowseItems.folder(PODCASTS, "Podcasts", childrenAsGrid = true),
                 BrowseItems.folder(LIBRARY, "Library"),
             )

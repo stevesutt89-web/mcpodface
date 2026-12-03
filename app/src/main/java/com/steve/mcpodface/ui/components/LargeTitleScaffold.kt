@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -45,13 +44,16 @@ import com.steve.mcpodface.ui.components.glass.onGlass
 import com.steve.mcpodface.ui.theme.AppTheme
 import com.steve.mcpodface.ui.theme.ThemePreviews
 
+/** Height of both top bars, below the status bar. Kept low so lists get the space. */
+private val TOP_BAR_HEIGHT = 52.dp
+
 /**
- * Screen frame with a large collapsing title over scrolling content (PLAN.md §8.3, §11).
+ * Screen frame with a bold title on one compact row, over scrolling content (PLAN.md §8.3, §11).
  *
  * Content draws edge to edge and scrolls *under* the top bar and the shell's floating chrome:
  * pass the given [PaddingValues] as your list's `contentPadding` (not as Modifier.padding), so
- * the first and last items still start and end clear of the bars. As the title collapses the bar
- * turns into frosted glass refracting the content beneath it. Top-bar glass buttons
+ * the first and last items still start and end clear of the bars. Once content scrolls beneath it
+ * the bar turns into frosted glass refracting that content. Top-bar glass buttons
  * ([GlassIconButton]) refract the content too.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,19 +66,28 @@ fun LargeTitleScaffold(
     background: Color = MaterialTheme.colorScheme.background,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     GlassBarScaffold(
         modifier = modifier,
         scrollBehavior = scrollBehavior,
         background = background,
-        glassAlpha = { scrollBehavior.state.collapsedFraction },
+        glassAlpha = { scrollBehavior.state.overlappedFraction },
         topBar = {
-            LargeTopAppBar(
-                title = { Text(title, style = LocalTextStyle.current.onGlass(AppTheme.colors.textPrimary), modifier = Modifier.semantics { heading() }) }, // M3 animates headlineMedium (expanded) -> titleLarge (collapsed)
+            TopAppBar(
+                title = {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.headlineMedium.onGlass(AppTheme.colors.textPrimary),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                },
                 navigationIcon = navigationIcon,
                 actions = actions,
+                expandedHeight = TOP_BAR_HEIGHT,
                 scrollBehavior = scrollBehavior,
-                colors = TopAppBarDefaults.largeTopAppBarColors(
+                colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent,
                     scrolledContainerColor = Color.Transparent,
                 ),
@@ -120,6 +131,7 @@ fun GlassTopBarScaffold(
                 },
                 navigationIcon = navigationIcon,
                 actions = actions,
+                expandedHeight = TOP_BAR_HEIGHT,
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent,

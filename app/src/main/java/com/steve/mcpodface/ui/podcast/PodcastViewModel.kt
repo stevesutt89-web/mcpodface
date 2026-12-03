@@ -17,6 +17,7 @@ import com.steve.mcpodface.data.feed.SubscriptionRepository
 import com.steve.mcpodface.data.queue.QueueRepository
 import com.steve.mcpodface.domain.policy.defaultSortOrder
 import com.steve.mcpodface.playback.NowPlaying
+import com.steve.mcpodface.playback.PlayContext
 import com.steve.mcpodface.playback.PlayerController
 import com.steve.mcpodface.ui.components.playedToggleTarget
 import com.steve.mcpodface.ui.navigation.PodcastRoute
@@ -165,8 +166,9 @@ class PodcastViewModel @Inject constructor(
         viewModelScope.launch { episodeRepository.markAllPlayed(podcastId) }
     }
 
+    /** Plays from this podcast's page: its feed can follow instead of Up Next (Settings › Up-Next Behaviour). */
     fun togglePlayPause(episodeId: Long) {
-        playerController.togglePlayPause(episodeId)
+        playerController.togglePlayPause(episodeId, PlayContext.Podcast(podcastId))
     }
 
     /** Swipe right: Up Next add or remove (PLAN.md §8.11). */

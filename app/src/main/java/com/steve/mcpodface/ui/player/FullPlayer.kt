@@ -2,6 +2,8 @@ package com.steve.mcpodface.ui.player
 
 import android.content.Context
 import android.content.Intent
+import android.media.MediaRouter2
+import android.os.Build
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -150,7 +152,7 @@ fun FullPlayer(
             onShare = {
                 val current = latest.value
                 context.shareEpisodeText(
-                    buildEpisodeShareText(current.title, current.podcastTitle, current.enclosureUrl, current.positionMs),
+                    buildEpisodeShareText(current.title, current.podcastTitle, current.shareLink, current.positionMs),
                 )
             },
             dismissDrag = dismissDrag,
@@ -539,11 +541,21 @@ private fun skipBackIcon(seconds: Int): ImageVector = when (seconds) {
     else -> Icons.Outlined.Replay
 }
 
-/** Opens the system media output switcher for this app (PLAN.md §8.6). Silently does nothing if absent. */
+/**
+ * Opens the system media output switcher for this app (PLAN.md §8.6). Android 14+ has an API for
+ * it; otherwise SystemUI's dialog opens on a broadcast (what AndroidX MediaRouter does). The old
+ * Settings panel intent this used is gone since Android 12, so the button did nothing.
+ */
 private fun openOutputSwitcher(context: Context) {
-    val intent = Intent("com.android.settings.panel.action.MEDIA_OUTPUT")
-        .putExtra("com.android.settings.panel.extra.PACKAGE_NAME", context.packageName)
-    runCatching { context.startActivity(intent) }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+        runCatching { MediaRouter2.getInstance(context).showSystemOutputSwitcher() }.getOrDefault(false)
+    ) {
+        return
+    }
+    val dialog = Intent("com.android.systemui.action.LAUNCH_MEDIA_OUTPUT_DIALOG")
+        .setPackage("com.android.systemui")
+        .putExtra("package_name", context.packageName)
+    runCatching { context.sendBroadcast(dialog) }
 }
 
 @ThemePreviews

@@ -66,8 +66,8 @@ class BrowseTreeTest {
 
     @Test fun rootHasExactlyFourTabsInOrder() {
         val root = runBlocking { tree.children(BrowseTree.ROOT) }
-        assertThat(root.map { it.mediaMetadata.title.toString() }).containsExactly("Up Next", "Latest", "Podcasts", "Library").inOrder()
-        assertThat(root.map { it.mediaId }).containsExactly("upnext", "latest", "podcasts", "library").inOrder()
+        assertThat(root.map { it.mediaMetadata.title.toString() }).containsExactly("Latest", "Up Next", "Podcasts", "Library").inOrder()
+        assertThat(root.map { it.mediaId }).containsExactly("latest", "upnext", "podcasts", "library").inOrder()
         assertThat(root.all { it.mediaMetadata.isBrowsable == true && it.mediaMetadata.isPlayable == false }).isTrue()
     }
 

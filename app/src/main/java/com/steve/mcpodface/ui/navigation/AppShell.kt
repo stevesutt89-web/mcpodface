@@ -102,6 +102,10 @@ fun AppShell(
         currentDestination?.hierarchy?.any { it.hasRoute(dest.route::class) } == true
     }
 
+    // The tab the screen on show belongs to; a pushed page (podcast, episode) has none of its own.
+    var owningTab by rememberSaveable { mutableStateOf(TopLevelDestination.of(startTab)) }
+    currentTop?.let { owningTab = it }
+
     val playerViewModel: PlayerViewModel = hiltViewModel()
     val playerState by playerViewModel.uiState.collectAsStateWithLifecycle()
     var showFullPlayer by rememberSaveable { mutableStateOf(false) }
@@ -271,6 +275,7 @@ fun AppShell(
                             onOpen = { showFullPlayer = true },
                             onTogglePlayPause = playerViewModel::togglePlayPause,
                             onSkipForward = playerViewModel::skipForward,
+                            onDismiss = playerViewModel::dismiss,
                         )
                     }
                 }
@@ -283,10 +288,13 @@ fun AppShell(
                         // Settings is app-wide, not part of a tab: close it (and its sections, Stats
                         // and History above it) before switching so the tab doesn't reopen on it later.
                         navController.popBackStack<SettingsRoute>(inclusive = true)
-                        if (dest == currentTop) {
-                            // Tapping the current tab again returns to its top screen (iOS style).
-                            navController.popBackStack(dest.route, inclusive = false)
-                        } else {
+                        // A tab always comes back to its own list: drop any podcast or episode opened
+                        // from the tab being left, so they aren't saved with it and restored later in
+                        // place of the list (no tab lit, the tap seeming to do nothing). This also makes
+                        // tapping the tab you're in return to its list. The list keeps its scroll position.
+                        navController.popBackStack(owningTab.route, inclusive = false)
+                        val onTabRoot = navController.currentDestination?.hasRoute(dest.route::class) == true
+                        if (!onTabRoot) {
                             navController.navigate(dest.route) {
                                 popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                                 launchSingleTop = true

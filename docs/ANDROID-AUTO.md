@@ -6,10 +6,9 @@ That means browsing, playing, managing Up Next, and asking by voice.
 Read [`CLAUDE.md`](../CLAUDE.md) first. The current tree is `playback/BrowseTree.kt` and the session
 is `playback/PlaybackService.kt` (PLAN.md §12, task 9.5).
 
-## Status (2026-10-27): built and merged, waiting for a car test
+## Status (2026-10-28): built and merged, waiting for a car test
 
-Waves 0 to 3 are merged into `main`. A12 (Up Next as the player queue) is done on branch
-`up-next-timeline`; A13 is not started. 1086 unit tests and `lintDebug` pass. Not yet run in the
+Waves 0 to 3 and A12 (Up Next as the player queue) are merged into `main`; A13 is not started. 1086 unit tests and `lintDebug` pass. Not yet run in the
 Desktop Head Unit or the car: work through the "Android Auto" checklist in [`TESTING.md`](../TESTING.md),
 including the A12 section.
 
@@ -17,7 +16,8 @@ including the A12 section.
 (`playback/UpNextTimeline.kt`), rebuilt whenever Up Next or the playing episode changes. Up Next in
 the database stays the source of truth. At the end of an episode the player moves on by itself;
 `PlaybackEngine` then marks the finished one played, takes it out of Up Next, and starts the new one
-at its saved position and speed. A car queue tap saves the position of the episode it leaves. Next
+at its saved position and speed (past the end of Up Next, autoplay's next episode of the podcast;
+with nothing to play, the finished episode is unloaded so it can't restart). A car queue tap saves the position of the episode it leaves. Next
 and previous (Buds, steering wheel, lock screen) still skip by time. "End of episode" on the sleep
 timer uses ExoPlayer's pause at the end of each item; on a Chromecast it pauses just after the next
 episode starts.
@@ -89,10 +89,10 @@ only if something below turns out to be impossible.
 
 ## Target design
 
-**Tabs (root, exactly 4):**
-1. **Up Next**: the queue in order, with the current episode first.
-2. **Latest**: new episodes from the last 30 days, grouped under "Today", "Yesterday",
+**Tabs (root, exactly 4; the car opens on the first):**
+1. **Latest**: new episodes from the last 30 days, grouped under "Today", "Yesterday",
    "This week", "Earlier". Played episodes are hidden by default.
+2. **Up Next**: the queue in order, with the current episode first.
 3. **Podcasts**: grid of subscriptions (artwork), then each podcast's episodes in its sort
    order, with in-progress episodes first.
 4. **Library**: folders for Downloads, In progress, Starred, Playlists (each playlist, smart ones

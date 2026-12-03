@@ -128,7 +128,7 @@ fun EpisodeRow(
                 // `this.` because the parameter [customActions] shadows the semantics property.
                 this.customActions = rowActions
             }
-            .padding(horizontal = Spacing.m, vertical = 12.dp),
+            .padding(horizontal = Spacing.m, vertical = Spacing.s),
     ) {
         Row {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -138,7 +138,6 @@ fun EpisodeRow(
                     size = 56.dp,
                     greyedOut = played,
                 )
-                Spacer(Modifier.height(Spacing.xs))
                 PlayProgressButton(
                     progress = if (played) 1f else progress,
                     isPlaying = isPlaying,
@@ -190,7 +189,7 @@ fun EpisodeRow(
                         text = summary,
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
-                        maxLines = 3,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

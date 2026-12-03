@@ -17,10 +17,13 @@ internal class UpNextTimeline(
 ) {
     private val mutex = Mutex()
 
-    /** Rebuilds the items after the playing one from [queueIds]. Does nothing when nothing is loaded. */
-    suspend fun sync(queueIds: List<Long>) = mutex.withLock {
+    /**
+     * Rebuilds the items after the playing one as [upcoming] gives them for the playing episode: Up
+     * Next, or the rest of a playlist ([PlayContext]). Does nothing when nothing is loaded.
+     */
+    suspend fun sync(upcoming: (currentId: Long) -> List<Long>) = mutex.withLock {
         val current = player.currentMediaItem?.episodeId() ?: return@withLock
-        val wanted = upNextAfter(current, queueIds)
+        val wanted = upcoming(current)
         if (inSync(player.currentMediaItemIndex, playlistIds(), wanted)) return@withLock
         val items = wanted.mapNotNull { resolve(it) }
         // The player may have moved on while the items resolved; its transition starts a fresh sync.
@@ -30,6 +33,9 @@ internal class UpNextTimeline(
         if (index > 0) player.removeMediaItems(0, index)
         if (items.isNotEmpty()) player.addMediaItems(items)
     }
+
+    /** Rebuilds the items after the playing one as Up Next, [queueIds], without the playing episode. */
+    suspend fun sync(queueIds: List<Long>) = sync { current -> upNextAfter(current, queueIds) }
 
     private fun playlistIds(): List<Long?> = List(player.mediaItemCount) { player.getMediaItemAt(it).episodeId() }
 

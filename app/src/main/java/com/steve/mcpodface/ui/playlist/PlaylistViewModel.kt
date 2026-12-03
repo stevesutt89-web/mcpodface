@@ -11,6 +11,7 @@ import com.steve.mcpodface.data.db.PlaylistKind
 import com.steve.mcpodface.data.playlist.PlaylistRepository
 import com.steve.mcpodface.data.queue.QueueRepository
 import com.steve.mcpodface.playback.NowPlaying
+import com.steve.mcpodface.playback.PlayContext
 import com.steve.mcpodface.playback.PlayerController
 import com.steve.mcpodface.ui.navigation.PlaylistRoute
 import com.steve.mcpodface.ui.queue.applyOrder
@@ -97,7 +98,8 @@ class PlaylistViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlaylistUiState())
 
-    fun togglePlay(episodeId: Long) = player.togglePlayPause(episodeId)
+    /** Plays from this playlist: the rest of it follows (Settings › Up-Next Behaviour). */
+    fun togglePlay(episodeId: Long) = player.togglePlayPause(episodeId, PlayContext.Playlist(playlistId))
 
     /** Play all: now, or after the confirm dialog when Up Next already has episodes. */
     fun playAll() = startReplace(ReplaceAction.PLAY_ALL)

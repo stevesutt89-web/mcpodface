@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.AutoDelete
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.BatteryChargingFull
@@ -75,6 +76,7 @@ private val BACKUP_IMPORT_MIME_TYPES = arrayOf(BackupFileNames.MIME_TYPE, "appli
 enum class SettingsSection(val title: String, val icon: ImageVector) {
     APPEARANCE("Appearance", Icons.Rounded.Palette),
     PLAYBACK("Playback", Icons.Rounded.PlayCircle),
+    UP_NEXT("Up-Next Behaviour", Icons.AutoMirrored.Rounded.QueueMusic),
     DOWNLOADS("Downloads", Icons.Rounded.Download),
     AUTO_DELETE("Auto-delete", Icons.Rounded.AutoDelete),
     REFRESH("Refresh & notifications", Icons.Rounded.Refresh),
@@ -221,6 +223,7 @@ private fun SettingsContent(
                     null -> sectionList(batteryUnrestricted, onOpenSection, onOpenStats, onOpenHistory)
                     SettingsSection.APPEARANCE -> appearanceSection(settings, onUpdate)
                     SettingsSection.PLAYBACK -> playbackSection(settings, onUpdate)
+                    SettingsSection.UP_NEXT -> upNextSection(settings, onUpdate)
                     SettingsSection.DOWNLOADS -> downloadsSection(settings, onUpdate)
                     SettingsSection.AUTO_DELETE -> autoDeleteSection(settings, onUpdate)
                     SettingsSection.REFRESH -> refreshSection(settings, onUpdate)
@@ -421,12 +424,6 @@ private fun LazyListScope.playbackSection(settings: GlobalSettings, onUpdate: ((
                 onSelect = { v -> onUpdate { SettingsOptions.defaultSpeed.apply(it, v) } },
             )
             SwitchRow(
-                title = "Autoplay next episode",
-                checked = settings.autoplayNext,
-                subtitle = "From the same podcast when Up Next is empty",
-                onChange = { v -> onUpdate { it.copy(autoplayNext = v) } },
-            )
-            SwitchRow(
                 title = "Rewind after a long pause",
                 checked = settings.resumeRewind,
                 onChange = { v -> onUpdate { it.copy(resumeRewind = v) } },
@@ -460,6 +457,33 @@ private fun LazyListScope.playbackSection(settings: GlobalSettings, onUpdate: ((
                 title = "Voice boost",
                 checked = settings.voiceBoost,
                 onChange = { v -> onUpdate { it.copy(voiceBoost = v) } },
+                divider = false,
+            )
+        }
+    }
+}
+
+/** What plays after an episode: its playlist, its podcast's feed, or Up Next. */
+private fun LazyListScope.upNextSection(settings: GlobalSettings, onUpdate: ((GlobalSettings) -> GlobalSettings) -> Unit) {
+    item(key = "card-up-next") {
+        SettingsCard {
+            SwitchRow(
+                title = "Playlists play in order",
+                checked = settings.playlistsPlayThrough,
+                subtitle = "An episode started from a playlist is followed by the rest of that playlist, then Up Next",
+                onChange = { v -> onUpdate { it.copy(playlistsPlayThrough = v) } },
+            )
+            SwitchRow(
+                title = "Podcasts play through the feed",
+                checked = settings.feedsPlayThrough,
+                subtitle = "An episode started from a podcast's page is followed by its next unplayed episode, then Up Next",
+                onChange = { v -> onUpdate { it.copy(feedsPlayThrough = v) } },
+            )
+            SwitchRow(
+                title = "Autoplay next episode",
+                checked = settings.autoplayNext,
+                subtitle = "From the same podcast when Up Next is empty",
+                onChange = { v -> onUpdate { it.copy(autoplayNext = v) } },
                 divider = false,
             )
         }

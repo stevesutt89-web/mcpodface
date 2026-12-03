@@ -492,7 +492,7 @@ politely. It's **best effort**, because no source is guaranteed to hold a show's
 - Each row shows rounded artwork (56dp) with the play/progress button under it. To the right: a meta
   line ("Podcast · 15h ago · 45 min", or time left, then download / star / Up Next icons), a thin
   progress bar for partial plays, the **title** (bold, 2 lines max) and the **first part of the show
-  notes** (`summaryText`, 3 lines max, secondary color). There is no footer row.
+  notes** (`summaryText`, 2 lines max, secondary color). There is no footer row.
 - Mixed lists (Latest, Up Next, search, playlists, Starred, History) show the **podcast's** artwork;
   the podcast page shows per-episode artwork (`EpisodeRow(preferPodcastArtwork = false)`).
 - Filter chips: All · Unplayed · Downloaded.
@@ -502,7 +502,7 @@ politely. It's **best effort**, because no source is guaranteed to hold a show's
 - Supports pull-to-refresh.
 
 ### 8.3 Library tab (subscriptions)
-- Uses a large collapsing title, "Library". The top bar has Sort, grid/list toggle and Settings.
+- Uses a compact bold title, "Library", on one 52dp row. The top bar has Sort, grid/list toggle and Settings.
 - Starred, Downloads and the playlists are on the **Playlists** tab (§8.11), not here.
 - Below them is a 3-column **grid of podcast artwork**, with rounded corners (no unplayed badge).
 - Sort options: Recently updated (default), A–Z, Recently added. You can toggle between grid and list.
@@ -564,6 +564,12 @@ politely. It's **best effort**, because no source is guaranteed to hold a show's
 - Continuous playback: when an episode ends, play the next item in the queue. If the queue is empty,
   the setting "Autoplay next episode from same podcast" (default off) plays the next one in that
   podcast's sort order.
+- **Up-Next Behaviour** (Settings): where an episode was started from (`PlayContext`) can override
+  the queue. "Playlists play in order" (default **on**): an episode started from a playlist is
+  followed by the rest of that playlist (live: edits apply). "Podcasts play through the feed"
+  (default off): an episode started from a podcast's page is followed by that podcast's next
+  unplayed episode in its sort order. When the playlist or feed runs out, Up Next carries on.
+  Requests from the car, notification and voice carry no context and follow Up Next.
 
 ### 8.9 Search
 - Search is the fifth tab. Its top bar has the "+" Add podcast button and the settings gear.
@@ -595,7 +601,9 @@ Tapping a section opens a sub-screen (`SettingsSectionRoute`) with that section'
 - **Auto-delete:** Delete played episodes (Immediately / **after 24 hours** / 3 days / 1 week),
   Delete episodes older than (1 week / 2 weeks / **1 month** / 3 months / Never), Count manual
   downloads toward limit.
-- **Playback:** Skip intervals, Default speed, Autoplay next, Rewind after a long pause (on/off),
+- **Up-Next Behaviour:** Playlists play in order (**on**), Podcasts play through the feed (off),
+  Autoplay next episode (off).
+- **Playback:** Skip intervals, Default speed, Rewind after a long pause (on/off),
   Rewind by (**5** / 10 / 15 / 30 / 60 s), Long pause (**1** / 5 / 15 / 30 min / 1 h),
   Mark as played at (90 / **95** / 98%), Headset double/triple-press behaviour.
 - **Refresh & notifications:** Interval, New-episode notifications.
@@ -697,7 +705,8 @@ Room DB and DataStore automatically, while excluding the downloads folder.
 `keepLatestCount` (5), `allowCellularDownload`, `downloadOnlyWhileCharging`, `streamOnCellular`,
 `deletePlayed`, `deletePlayedDelayHours` (24), `maxAgeDays` (30), `countManualTowardLimit`,
 `markPlayedPercent` (95), `refreshIntervalHours`, `notifyNewEpisodes`, `skipBackSec`,
-`skipForwardSec`, `defaultSpeed`, `autoplayNext`, `resumeRewind`, `resumeRewindSec` (5),
+`skipForwardSec`, `defaultSpeed`, `autoplayNext`, `playlistsPlayThrough` (true), `feedsPlayThrough`,
+`resumeRewind`, `resumeRewindSec` (5),
 `longPauseMinutes` (1), `trimSilence`, `voiceBoost`, `glassStyle` (BALANCED), `accentColor` (VIOLET),
 `reduceEffects`,
 `librarySort`, `libraryLayout`, `latestFilter`, `backfillEnabled`, `backfillWifiOnly`,
@@ -736,7 +745,7 @@ in `ui/components/glass/` handle this; screens should only use them:
 - **Surfaces:** lists stay solid and readable (no glass behind every row). Group settings and
   secondary content in glass cards (`RoundedRectangle(28.dp)`). Floating chrome may cast a soft
   shadow; nothing else needs one.
-- **Typography:** system font; bold large titles (28sp collapsing), 16sp body, 13sp secondary.
+- **Typography:** system font; bold 28sp titles on a compact 52dp top bar, 16sp body, 13sp secondary.
 - **Motion:** springs everywhere (`GlassPressSpring`: damping ~0.55). Controls swell and their lens
   bulges while pressed; the tab-bar lens slides between tabs; the full player's artwork shrinks a
   little when paused. Haptics on play/pause, tab changes and toggles.
@@ -789,7 +798,7 @@ Included in the phases below:
 - OPML import and export.
 - New-episode notifications, grouped.
 - Private and authenticated feeds.
-- Share episode (link with timestamp).
+- Share episode (a pod.link page for the episode, so it opens in the recipient's podcast app; link with timestamp).
 - Home-screen widget (Glance).
 - Android Auto.
 

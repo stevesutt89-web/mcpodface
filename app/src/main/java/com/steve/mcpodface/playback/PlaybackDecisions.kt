@@ -28,4 +28,39 @@ object PlaybackDecisions {
         }
         return pos
     }
+
+    /**
+     * True when [positionMs] is within the last few seconds of [durationMs], i.e. the episode played
+     * to its end. The position is sampled once a second (more media time at higher speeds), so this
+     * allows [END_TOLERANCE_MS]. False when the length is unknown.
+     */
+    fun reachedEnd(positionMs: Long, durationMs: Long): Boolean =
+        durationMs > 0 && positionMs >= durationMs - END_TOLERANCE_MS
+
+    const val END_TOLERANCE_MS = 5_000L
+
+    /**
+     * The context that decides what follows (Settings › Up-Next Behaviour): a playlist or a podcast
+     * feed only overrides Up Next when its switch is on.
+     */
+    fun effectiveContext(context: PlayContext, playlistsPlayThrough: Boolean, feedsPlayThrough: Boolean): PlayContext =
+        when (context) {
+            is PlayContext.Playlist -> if (playlistsPlayThrough) context else PlayContext.UpNext
+            is PlayContext.Podcast -> if (feedsPlayThrough) context else PlayContext.UpNext
+            PlayContext.UpNext -> context
+        }
+
+    /**
+     * The playlist episodes still to play after [currentId], given the playlist's [ids] now. When the
+     * playing episode has left the list (a smart playlist drops it once played), the ones that were
+     * still to come, [previousUpcoming], carry on, minus any that have since left too.
+     */
+    fun playlistUpcoming(currentId: Long, ids: List<Long>, previousUpcoming: List<Long>): List<Long> {
+        val index = ids.indexOf(currentId)
+        return if (index >= 0) {
+            ids.drop(index + 1).filter { it != currentId }
+        } else {
+            ids.filter { it in previousUpcoming && it != currentId }
+        }
+    }
 }

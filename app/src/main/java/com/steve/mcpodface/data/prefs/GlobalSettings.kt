@@ -56,6 +56,10 @@ data class GlobalSettings(
     val skipForwardSec: Int = 30,
     val defaultSpeed: Float = 1.0f,
     val autoplayNext: Boolean = false,
+    /** Up-Next Behaviour: an episode started from a playlist is followed by the rest of that playlist. */
+    val playlistsPlayThrough: Boolean = true,
+    /** Up-Next Behaviour: an episode started from a podcast's page is followed by the next one in its feed. */
+    val feedsPlayThrough: Boolean = false,
     /** On/off for the resume rewind; the amount and pause length are the two settings below. */
     val resumeRewind: Boolean = true,
     val resumeRewindSec: Int = 5,

@@ -15,6 +15,8 @@ import com.steve.mcpodface.download.DownloadManager
 import com.steve.mcpodface.playback.NowPlaying
 import com.steve.mcpodface.playback.PlayerController
 import com.steve.mcpodface.ui.components.playedToggleTarget
+import com.steve.mcpodface.ui.episode.buildEpisodeShareText
+import com.steve.mcpodface.ui.episode.episodeShareLink
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -23,6 +25,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -75,6 +78,9 @@ sealed interface LatestMessage {
 
     /** [nowPlayed] is the new state; undo restores the opposite. */
     data class PlayedChanged(val episodeId: Long, val nowPlayed: Boolean) : LatestMessage
+
+    /** Open the share sheet with [text]. */
+    data class Share(val text: String) : LatestMessage
 }
 
 @HiltViewModel
@@ -143,6 +149,17 @@ class LatestViewModel @Inject constructor(
 
     fun toggleStar(item: EpisodeListItem) {
         viewModelScope.launch { episodes.setStarred(item.episode.id, !item.episode.isStarred) }
+    }
+
+    /** The long-press menu's Share: looks up the show for the episode's link, then opens the share sheet. */
+    fun share(item: EpisodeListItem) {
+        viewModelScope.launch {
+            val episode = item.episode
+            val podcast = episodes.observePodcast(episode.podcastId).first()
+            val link = podcast?.let { episodeShareLink(it.itunesId, it.feedUrl, episode.guid) } ?: episode.enclosureUrl
+            val title = episode.title.ifBlank { "Untitled episode" }
+            messageChannel.send(LatestMessage.Share(buildEpisodeShareText(title, item.podcastTitle, link, positionMs = null)))
+        }
     }
 
     /** The long-press menu's download item: download, remove or cancel, by the row's state. */

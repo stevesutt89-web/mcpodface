@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -59,10 +58,11 @@ fun PlayProgressButton(
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.9f else 1f, GlassPressSpring, label = "playPress")
 
-    // The touch target is at least 48dp; the visible circle stays 36dp and is centred in it.
+    // A 48 x 44dp touch target, low enough to keep list rows compact. The visible circle stays
+    // 36dp and is centred in it.
     Box(
         modifier = modifier
-            .minimumInteractiveComponentSize()
+            .size(width = 48.dp, height = 44.dp)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()

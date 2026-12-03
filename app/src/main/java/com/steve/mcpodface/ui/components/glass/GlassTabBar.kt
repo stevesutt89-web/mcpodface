@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +48,9 @@ import androidx.compose.ui.tooling.preview.Preview
 
 data class GlassTab(val label: String, val icon: ImageVector)
 
+/** The label's line height. The bar is sized from it, so labels still fit at large font scales. */
+private val TAB_LABEL_LINE_HEIGHT = 12.sp
+
 /**
  * Floating Liquid Glass tab bar (PLAN.md §11): a capsule hovering over the content, with a lens
  * that springs to the selected tab. Samples [LocalChromeBackdrop], so it must sit outside the
@@ -63,10 +67,12 @@ fun GlassTabBar(
     val haptics = LocalHapticFeedback.current
     val barShape = remember { Capsule() }
     val lensShape = remember { Capsule() }
+    // 52dp at the default font size: the icon, the label and a little air around them.
+    val barHeight = 40.dp + with(LocalDensity.current) { TAB_LABEL_LINE_HEIGHT.toDp() }
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
-            .height(64.dp)
+            .height(barHeight)
             .glass(barShape, GlassStyle.Regular, backdrop = backdrop, shadow = true)
             .padding(4.dp),
     ) {
@@ -116,11 +122,13 @@ fun GlassTabBar(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     // Icon is decorative: the visible label is what TalkBack reads for the tab.
-                    Icon(tab.icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
+                    Icon(tab.icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
                     Text(
                         tab.label,
                         color = color,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp).onGlass(color),
+                        style = MaterialTheme.typography.labelSmall
+                            .copy(fontSize = 10.sp, lineHeight = TAB_LABEL_LINE_HEIGHT)
+                            .onGlass(color),
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                         maxLines = 1,
                         // Labels shrink to ellipsis at large font scales; the icon always stays.

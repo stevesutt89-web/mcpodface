@@ -3,6 +3,21 @@ package com.steve.mcpodface.ui.episode
 import android.content.Context
 import android.content.Intent
 import com.steve.mcpodface.ui.player.formatClock
+import java.util.Base64
+
+/**
+ * The link a share sends: a Podlink (pod.link) page for the episode. There is no standard link that
+ * opens an episode in whatever podcast app someone uses, so this page offers their apps and
+ * remembers the one they pick. The show is named by its Apple Podcasts id when it has one, otherwise
+ * by its feed URL, and the episode by its feed guid.
+ */
+fun episodeShareLink(itunesId: Long?, feedUrl: String, guid: String): String {
+    val show = itunesId?.toString() ?: base64Url(feedUrl)
+    return "https://pod.link/$show/episode/${base64Url(guid)}"
+}
+
+private fun base64Url(text: String): String =
+    Base64.getUrlEncoder().withoutPadding().encodeToString(text.toByteArray(Charsets.UTF_8))
 
 /**
  * The text a share sends (PLAN.md §13, task 9.7): "Episode — Podcast", then "(at 12:34)" when shared

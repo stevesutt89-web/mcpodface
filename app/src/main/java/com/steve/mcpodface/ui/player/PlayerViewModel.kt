@@ -6,6 +6,7 @@ import com.steve.mcpodface.data.db.EpisodeEntity
 import com.steve.mcpodface.data.db.PodcastEntity
 import com.steve.mcpodface.data.db.PodcastSettingsDao
 import com.steve.mcpodface.data.db.PodcastSettingsEntity
+import com.steve.mcpodface.ui.episode.episodeShareLink
 import com.steve.mcpodface.data.chapters.Chapter
 import com.steve.mcpodface.data.chapters.ChaptersRepository
 import com.steve.mcpodface.data.episodes.EpisodeRepository
@@ -53,8 +54,8 @@ data class PlayerUiState(
     val skipForwardSec: Int,
     /** Settings → Tint player from artwork. */
     val tintFromArtwork: Boolean = true,
-    /** Share link for the episode (its enclosure: the entity has no web link). */
-    val enclosureUrl: String = "",
+    /** Share link for the episode: its Podlink page, or the audio file if the podcast isn't known. */
+    val shareLink: String = "",
     /** Visible chapters in start order; empty when the episode has none. */
     val chapters: List<Chapter> = emptyList(),
     /** Set when the episode has a transcript (the full player shows its button). */
@@ -160,7 +161,7 @@ class PlayerViewModel @Inject constructor(
                 skipBackSec = settings.skipBackSec,
                 skipForwardSec = settings.skipForwardSec,
                 tintFromArtwork = settings.tintPlayer,
-                enclosureUrl = ep.enclosureUrl,
+                shareLink = pod?.let { episodeShareLink(it.itunesId, it.feedUrl, ep.guid) } ?: ep.enclosureUrl,
                 chapters = episodeChapters,
                 transcriptUrl = ep.transcriptUrl,
             )
@@ -172,6 +173,9 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun pause() = playerController.pause()
+
+    /** The mini player was swiped away: stop and unload the episode. */
+    fun dismiss() = playerController.stop()
 
     fun seekTo(positionMs: Long) = playerController.seekTo(positionMs)
 

@@ -37,7 +37,17 @@ interface PlayerController {
     /** Plays [episodeId], or pauses/resumes it if it is the current episode. */
     fun togglePlayPause(episodeId: Long)
 
+    /**
+     * As [togglePlayPause], started from [from] (a playlist, a podcast's page), which decides what
+     * plays after it (Settings › Up-Next Behaviour).
+     */
+    fun togglePlayPause(episodeId: Long, from: PlayContext) = togglePlayPause(episodeId)
+
     fun pause()
+
+    /** Stops and unloads the episode (the mini player swiped away). Its position is kept. */
+    fun stop()
+
     fun seekTo(positionMs: Long)
     fun seekBy(deltaMs: Long)
 
@@ -55,6 +65,7 @@ open class NoOpPlayerController @Inject constructor() : PlayerController {
     override fun play(episodeId: Long, startPositionMs: Long?) = Unit
     override fun togglePlayPause(episodeId: Long) = Unit
     override fun pause() = Unit
+    override fun stop() = Unit
     override fun seekTo(positionMs: Long) = Unit
     override fun seekBy(deltaMs: Long) = Unit
     override fun skipBack() = Unit

@@ -59,4 +59,53 @@ class PlaybackDecisionsTest {
 
     @Test fun unknownDurationKeepsPosition() =
         assertThat(start(pos = 99_000_000, state = PlayState.IN_PROGRESS, lastPlayedAt = now, duration = null)).isEqualTo(99_000_000)
+
+    @Test fun reachedEndWithinTheLastFewSeconds() {
+        assertThat(PlaybackDecisions.reachedEnd(positionMs = hour - 4_000, durationMs = hour)).isTrue()
+        assertThat(PlaybackDecisions.reachedEnd(positionMs = hour, durationMs = hour)).isTrue()
+    }
+
+    @Test fun notReachedEndEarlierOrWithoutALength() {
+        assertThat(PlaybackDecisions.reachedEnd(positionMs = hour - 60_000, durationMs = hour)).isFalse()
+        assertThat(PlaybackDecisions.reachedEnd(positionMs = 10_000, durationMs = 0)).isFalse()
+    }
+
+    // Up-Next Behaviour
+
+    @Test fun playlistOverridesUpNextOnlyWhenOn() {
+        val playlist = PlayContext.Playlist(7)
+        assertThat(PlaybackDecisions.effectiveContext(playlist, playlistsPlayThrough = true, feedsPlayThrough = false)).isEqualTo(playlist)
+        assertThat(PlaybackDecisions.effectiveContext(playlist, playlistsPlayThrough = false, feedsPlayThrough = true))
+            .isEqualTo(PlayContext.UpNext)
+    }
+
+    @Test fun feedOverridesUpNextOnlyWhenOn() {
+        val podcast = PlayContext.Podcast(3)
+        assertThat(PlaybackDecisions.effectiveContext(podcast, playlistsPlayThrough = false, feedsPlayThrough = true)).isEqualTo(podcast)
+        assertThat(PlaybackDecisions.effectiveContext(podcast, playlistsPlayThrough = true, feedsPlayThrough = false))
+            .isEqualTo(PlayContext.UpNext)
+    }
+
+    @Test fun playlistUpcomingIsWhatFollowsThePlayingEpisode() {
+        assertThat(PlaybackDecisions.playlistUpcoming(2, listOf(1, 2, 3, 4), emptyList())).containsExactly(3L, 4L).inOrder()
+        assertThat(PlaybackDecisions.playlistUpcoming(4, listOf(1, 2, 3, 4), emptyList())).isEmpty()
+    }
+
+    @Test fun playlistUpcomingFollowsEdits() =
+        assertThat(PlaybackDecisions.playlistUpcoming(2, listOf(1, 2, 4, 3, 5), listOf(3, 4))).containsExactly(4L, 3L, 5L).inOrder()
+
+    @Test fun playlistUpcomingSurvivesThePlayingEpisodeLeavingASmartList() {
+        // Episode 2 was marked played and dropped out of an "unplayed" smart list; 1 was played earlier.
+        assertThat(PlaybackDecisions.playlistUpcoming(2, listOf(1, 3, 4), listOf(3, 4))).containsExactly(3L, 4L).inOrder()
+        // Then 3 starts and drops out too.
+        assertThat(PlaybackDecisions.playlistUpcoming(3, listOf(1, 4), listOf(3, 4))).containsExactly(4L)
+    }
+
+    @Test fun playContextRoundTrips() {
+        listOf(PlayContext.UpNext, PlayContext.Playlist(12), PlayContext.Podcast(99)).forEach {
+            assertThat(PlayContext.decode(it.encode())).isEqualTo(it)
+        }
+        assertThat(PlayContext.decode("nonsense")).isEqualTo(PlayContext.UpNext)
+        assertThat(PlayContext.decode("playlist:x")).isEqualTo(PlayContext.UpNext)
+    }
 }

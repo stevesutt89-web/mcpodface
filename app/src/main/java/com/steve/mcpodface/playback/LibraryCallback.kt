@@ -179,6 +179,9 @@ class LibraryCallback @Inject constructor(
         startIndex: Int,
         startPositionMs: Long,
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = future {
+        // A new episode picked: where it was picked decides what follows. Car, notification and voice
+        // requests carry no context, so Up Next follows them.
+        engine.setPlayContext(PlayContext.decode(mediaItems.firstOrNull()?.requestMetadata?.extras?.getString(PlayContext.KEY)))
         val resolved = resolveRequest(mediaItems)
         val first = resolved.firstOrNull()?.episodeId()
         val start = if (startPositionMs != C.TIME_UNSET || first == null) startPositionMs else startFor(first)

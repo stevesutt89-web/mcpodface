@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -47,11 +48,12 @@ import com.steve.mcpodface.ui.settings.appSwitchColors
 import com.steve.mcpodface.ui.theme.AppTheme
 import com.steve.mcpodface.ui.theme.Spacing
 import com.steve.mcpodface.ui.theme.ThemePreviews
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private val PRESET_SPEEDS = listOf(0.8f, 1.0f, 1.2f, 1.5f, 1.8f, 2.0f)
-private const val MIN_SPEED = 0.5f
-private const val MAX_SPEED = 3.0f
+/** The slider's stops, slowest first. */
+internal val SPEED_STEPS = listOf(1.0f, 1.1f, 1.2f, 1.3f, 1.5f, 1.8f, 2.0f)
+private val PRESET_SPEEDS = listOf(1.0f, 1.2f, 1.5f, 1.8f, 2.0f)
 
 /**
  * Speed picker sheet (PLAN.md §8.6, §11). Changes apply immediately. The sheet is a separate
@@ -85,6 +87,7 @@ internal fun SpeedSheetContent(
     onDone: () -> Unit,
 ) {
     val colors = AppTheme.colors
+    // A speed set before the steps existed (say 1.4×) is shown as is until the slider moves.
     var value by remember(speed) { mutableFloatStateOf(roundSpeed(speed)) }
     var rememberForPodcast by rememberSaveable { mutableStateOf(false) }
     val cardShape = remember { RoundedRectangle(24.dp) }
@@ -103,15 +106,19 @@ internal fun SpeedSheetContent(
                 .semantics { contentDescription = "Playback speed ${formatSpeed(value)}" },
         )
         Slider(
-            value = value,
-            onValueChange = { value = roundSpeed(it) },
+            value = nearestSpeedStep(value).toFloat(),
+            onValueChange = { value = SPEED_STEPS[it.roundToInt().coerceIn(SPEED_STEPS.indices)] },
             onValueChangeFinished = { onSpeedChange(value, rememberForPodcast) },
-            valueRange = MIN_SPEED..MAX_SPEED,
-            steps = 24, // 0.5 to 3.0 in 0.1 steps
-            modifier = Modifier.semantics {
-                contentDescription = "Playback speed"
-                stateDescription = formatSpeed(value)
-            },
+            valueRange = 0f..SPEED_STEPS.lastIndex.toFloat(),
+            steps = SPEED_STEPS.size - 2, // stops between the two ends
+            // Extra room at both ends, and no back gesture over the slider, so 1× and 2× are easy to reach.
+            modifier = Modifier
+                .systemGestureExclusion()
+                .padding(horizontal = Spacing.l)
+                .semantics {
+                    contentDescription = "Playback speed"
+                    stateDescription = formatSpeed(value)
+                },
             colors = SliderDefaults.colors(
                 thumbColor = colors.accent,
                 activeTrackColor = colors.accent,
@@ -176,6 +183,10 @@ internal fun SpeedSheetContent(
 
 /** Snaps a slider value to the 0.1 grid, e.g. 1.4000001 -> 1.4. */
 internal fun roundSpeed(speed: Float): Float = (speed * 10f).roundToInt() / 10f
+
+/** Index of the step in [SPEED_STEPS] closest to [speed] (the lower one on a tie). */
+internal fun nearestSpeedStep(speed: Float): Int =
+    SPEED_STEPS.indices.minBy { abs(SPEED_STEPS[it] - speed) }
 
 @ThemePreviews
 @Composable

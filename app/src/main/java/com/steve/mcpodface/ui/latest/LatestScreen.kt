@@ -1,6 +1,5 @@
 package com.steve.mcpodface.ui.latest
 
-import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -67,6 +66,7 @@ import com.steve.mcpodface.data.prefs.LatestFilter
 import com.steve.mcpodface.ui.components.CellularPromptDialog
 import com.steve.mcpodface.ui.components.LargeTitleScaffold
 import com.steve.mcpodface.ui.components.LocalAppSnackbarHostState
+import com.steve.mcpodface.ui.episode.shareEpisodeText
 import com.steve.mcpodface.ui.components.SearchButton
 import com.steve.mcpodface.ui.components.SettingsButton
 import com.steve.mcpodface.ui.components.showReplacing
@@ -106,6 +106,7 @@ fun LatestScreen(
                         snackbarHostState.showReplacing(
                             if (message.added) "Added to Up Next" else "Removed from Up Next",
                         )
+                    is LatestMessage.Share -> context.shareEpisodeText(message.text)
                     is LatestMessage.PlayedChanged -> {
                         val text = if (message.nowPlayed) "Marked as played" else "Marked as unplayed"
                         val result = snackbarHostState.showReplacing(message = text, actionLabel = "Undo")
@@ -130,7 +131,7 @@ fun LatestScreen(
         onToggleUpNext = viewModel::toggleUpNext,
         onTogglePlayed = viewModel::togglePlayed,
         onToggleStar = viewModel::toggleStar,
-        onShare = { item -> context.startActivity(shareEpisodeIntent(item)) },
+        onShare = viewModel::share,
         onDownloadAction = viewModel::onDownloadMenuAction,
     )
     if (state.cellularPromptEpisodeId != null) {
@@ -256,7 +257,7 @@ private fun FilterChipRow(selected: LatestFilter, onSelect: (LatestFilter) -> Un
         Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.m, vertical = Spacing.s),
+            .padding(horizontal = Spacing.m, vertical = Spacing.xs),
         horizontalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
         LatestFilter.entries.forEach { filter ->
@@ -370,17 +371,6 @@ private fun SheetAction(
         Spacer(Modifier.width(Spacing.m))
         Text(label, style = MaterialTheme.typography.bodyLarge, color = tint)
     }
-}
-
-/** ACTION_SEND chooser with "<episode title> — <podcast title>\n<enclosureUrl>" (PLAN.md §8.2). */
-internal fun shareEpisodeIntent(item: EpisodeListItem): Intent {
-    val text = "${item.episode.title.ifBlank { "Untitled episode" }} — ${item.podcastTitle}\n" +
-        item.episode.enclosureUrl
-    val send = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, text)
-    }
-    return Intent.createChooser(send, null)
 }
 
 @ThemePreviews

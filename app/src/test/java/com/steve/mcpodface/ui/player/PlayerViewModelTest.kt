@@ -246,6 +246,15 @@ class PlayerViewModelTest {
         assertThat(roundSpeed(1.4000001f)).isEqualTo(1.4f)
     }
 
+    @Test
+    fun speedSliderSnapsToItsSteps() {
+        assertThat(SPEED_STEPS).containsExactly(1.0f, 1.1f, 1.2f, 1.3f, 1.5f, 1.8f, 2.0f).inOrder()
+        assertThat(nearestSpeedStep(1.0f)).isEqualTo(0)
+        assertThat(nearestSpeedStep(1.4f)).isEqualTo(3) // tie between 1.3 and 1.5 goes down
+        assertThat(nearestSpeedStep(0.8f)).isEqualTo(0)
+        assertThat(nearestSpeedStep(2.5f)).isEqualTo(SPEED_STEPS.lastIndex)
+    }
+
     /** Waits (up to 5s) until a value satisfying [predicate] is emitted, then returns it. */
     private suspend fun <T> StateFlow<T>.await(predicate: (T) -> Boolean): T =
         withTimeout(5_000) { first(predicate) }

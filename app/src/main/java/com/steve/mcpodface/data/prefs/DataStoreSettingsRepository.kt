@@ -98,6 +98,8 @@ class DataStoreSettingsRepository @Inject constructor(
         val skipForwardSec = intPreferencesKey("skipForwardSec")
         val defaultSpeed = floatPreferencesKey("defaultSpeed")
         val autoplayNext = booleanPreferencesKey("autoplayNext")
+        val playlistsPlayThrough = booleanPreferencesKey("playlistsPlayThrough")
+        val feedsPlayThrough = booleanPreferencesKey("feedsPlayThrough")
         val resumeRewind = booleanPreferencesKey("resumeRewind")
         val resumeRewindSec = intPreferencesKey("resumeRewindSec")
         val longPauseMinutes = intPreferencesKey("longPauseMinutes")
@@ -144,6 +146,8 @@ class DataStoreSettingsRepository @Inject constructor(
             skipForwardSec = this[K.skipForwardSec] ?: d.skipForwardSec,
             defaultSpeed = this[K.defaultSpeed] ?: d.defaultSpeed,
             autoplayNext = this[K.autoplayNext] ?: d.autoplayNext,
+            playlistsPlayThrough = this[K.playlistsPlayThrough] ?: d.playlistsPlayThrough,
+            feedsPlayThrough = this[K.feedsPlayThrough] ?: d.feedsPlayThrough,
             resumeRewind = this[K.resumeRewind] ?: d.resumeRewind,
             resumeRewindSec = this[K.resumeRewindSec] ?: d.resumeRewindSec,
             longPauseMinutes = this[K.longPauseMinutes] ?: d.longPauseMinutes,
@@ -189,6 +193,8 @@ class DataStoreSettingsRepository @Inject constructor(
         this[K.skipForwardSec] = s.skipForwardSec
         this[K.defaultSpeed] = s.defaultSpeed
         this[K.autoplayNext] = s.autoplayNext
+        this[K.playlistsPlayThrough] = s.playlistsPlayThrough
+        this[K.feedsPlayThrough] = s.feedsPlayThrough
         this[K.resumeRewind] = s.resumeRewind
         this[K.resumeRewindSec] = s.resumeRewindSec
         this[K.longPauseMinutes] = s.longPauseMinutes
