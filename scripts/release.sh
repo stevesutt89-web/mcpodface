@@ -56,7 +56,11 @@ json.dump({"versionCode": int(code), "versionName": name, "apkUrl": url, "notes"
           open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 EOF
 
-git tag -a "$TAG" -m "McPodface $VERSION_NAME" 2>/dev/null || echo "Tag $TAG already exists locally"
+if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+  echo "Tag $TAG already exists locally; publishing it."
+else
+  git tag -a "$TAG" -m "McPodface $VERSION_NAME"   # needs git user.name/user.email
+fi
 git push origin main "$TAG"
 
 gh release create "$TAG" "$APK" "$OUT/version.json" -R "$REPO" --title "McPodface $VERSION_NAME" --notes-file "$NOTES"
